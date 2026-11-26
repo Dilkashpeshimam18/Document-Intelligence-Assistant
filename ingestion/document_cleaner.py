@@ -1,4 +1,3 @@
-
 import re
 import unicodedata
 
@@ -17,11 +16,7 @@ class DocumentCleaner:
 
         # 3. Remove unwanted control characters,
         # while preserving newlines and tabs
-        text = re.sub(
-            r"[^\x09\x0A\x0D\x20-\uFFFF]",
-            "",
-            text
-        )
+        text = re.sub(r"[^\x09\x0A\x0D\x20-\uFFFF]", "", text)
 
         # 4. Replace multiple spaces and tabs
         text = re.sub(r"[ \t]+", " ", text)
@@ -40,16 +35,13 @@ class DocumentCleaner:
 
         for doc in documents:
 
-            cleaned_text = self.clean_text(
-                doc.page_content
-            )
+            cleaned_text = self.clean_text(doc.page_content)
 
             if not cleaned_text:
                 continue
 
             cleaned_doc = Document(
-                page_content=cleaned_text,
-                metadata=doc.metadata.copy()
+                page_content=cleaned_text, metadata=doc.metadata.copy()
             )
 
             cleaned_documents.append(cleaned_doc)

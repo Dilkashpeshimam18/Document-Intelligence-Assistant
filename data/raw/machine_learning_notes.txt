@@ -48,3 +48,5 @@ learned from the examples.
 
 This is a synthetic learning text created for testing document
 ingestion.
+
+Deep learning is a subset of machine learning that uses multiple layers of neural networks.

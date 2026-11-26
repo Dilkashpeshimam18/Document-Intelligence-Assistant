@@ -1,8 +1,8 @@
-
 from pathlib import Path
 from hashlib import sha256
 
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 
 
 class ChromaVectorStore:
@@ -11,22 +11,18 @@ class ChromaVectorStore:
         self,
         embedding_model,
         persist_directory="./data/chroma_db",
-        collection_name="document_intelligence"
+        collection_name="document_intelligence",
     ):
 
-        self.persist_directory = str(
-            Path(persist_directory).resolve()
-        )
+        self.persist_directory = str(Path(persist_directory).resolve())
 
-        Path(self.persist_directory).mkdir(
-            parents=True,
-            exist_ok=True
-        )
+        Path(self.persist_directory).mkdir(parents=True, exist_ok=True)
 
         self.vector_store = Chroma(
             collection_name=collection_name,
             embedding_function=embedding_model,
-            persist_directory=self.persist_directory
+            persist_directory=self.persist_directory,
+            collection_metadata={"hnsw:space": "cosine"},
         )
 
     def _generate_ids(self, documents):
@@ -37,13 +33,12 @@ class ChromaVectorStore:
 
             identity = (
                 str(document.metadata.get("document_id", ""))
+                + str(document.metadata.get("content_hash", ""))
                 + str(document.metadata.get("start_index", ""))
                 + document.page_content
             )
 
-            chunk_id = sha256(
-                identity.encode("utf-8")
-            ).hexdigest()
+            chunk_id = sha256(identity.encode("utf-8")).hexdigest()
 
             ids.append(chunk_id)
 
@@ -56,28 +51,53 @@ class ChromaVectorStore:
 
         ids = self._generate_ids(documents)
 
-        self.vector_store.add_documents(
-            documents=documents,
-            ids=ids
-        )
+        self.vector_store.add_documents(documents=documents, ids=ids)
 
         return ids
 
     def similarity_search(self, query, k=4):
 
-        return self.vector_store.similarity_search(
-            query=query,
-            k=k
-        )
+        return self.vector_store.similarity_search(query=query, k=k)
 
     def similarity_search_with_score(self, query, k=4):
 
-        return self.vector_store.similarity_search_with_score(
-            query=query,
-            k=k
-        )
+        return self.vector_store.similarity_search_with_score(query=query, k=k)
+
+    def get_document_chunk_ids(self, document_id):
+
+        if not document_id:
+            return []
+
+        result = self.vector_store.get(where={"document_id": document_id})
+
+        return result.get("ids", [])
 
     def delete_documents(self, ids):
 
         if ids:
             self.vector_store.delete(ids=ids)
+
+    def delete_document(self, document_id):
+
+        ids = self.get_document_chunk_ids(document_id)
+
+        self.delete_documents(ids)
+
+        return len(ids)
+
+    def get_all_documents(self):
+
+        result = self.vector_store.get(include=["documents", "metadatas"])
+
+        documents = []
+
+        for content, metadata in zip(
+            result.get("documents", []), result.get("metadatas", [])
+        ):
+
+            if content is None:
+                continue
+
+            documents.append(Document(page_content=content, metadata=metadata or {}))
+
+        return documents

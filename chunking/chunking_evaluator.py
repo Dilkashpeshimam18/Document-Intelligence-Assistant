@@ -1,4 +1,3 @@
-
 from statistics import mean
 
 
@@ -11,10 +10,7 @@ class ChunkingEvaluator:
             print(f"{strategy_name}: No chunks generated.")
             return {}
 
-        chunk_lengths = [
-            len(chunk.page_content)
-            for chunk in chunks
-        ]
+        chunk_lengths = [len(chunk.page_content) for chunk in chunks]
 
         results = {
             "strategy": strategy_name,

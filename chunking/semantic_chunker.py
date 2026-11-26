@@ -15,7 +15,7 @@ class SemanticChunkerService:
         self.splitter = SemanticChunker(
             embeddings=self.embeddings,
             breakpoint_threshold_type="percentile",
-            breakpoint_threshold_amount=95
+            breakpoint_threshold_amount=95,
         )
 
     def split_documents(self, documents):

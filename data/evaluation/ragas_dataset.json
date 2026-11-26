@@ -1,0 +1,22 @@
+[
+    {
+        "question": "What is machine learning?",
+        "ground_truth": "Machine learning is a field of artificial intelligence that enables computers to learn patterns from data."
+    },
+    {
+        "question": "What is supervised learning?",
+        "ground_truth": "Supervised learning trains models using labeled data."
+    },
+    {
+        "question": "What is unsupervised learning?",
+        "ground_truth": "Unsupervised learning discovers patterns and structures in unlabeled data."
+    },
+    {
+        "question": "What is reinforcement learning?",
+        "ground_truth": "Reinforcement learning trains an agent through interactions with an environment using rewards and penalties."
+    },
+    {
+        "question": "What is deep learning?",
+        "ground_truth": "Deep learning is a subset of machine learning that uses multilayer neural networks."
+    }
+]

@@ -1,4 +1,3 @@
-
 from dotenv import load_dotenv
 
 from embedding.embedding_model import EmbeddingModel
@@ -6,7 +5,6 @@ from vectorstore.chroma_store import ChromaVectorStore
 from retrieval.retriever import DocumentRetriever
 from retrieval.query_transformer import QueryTransformer
 from retrieval.multi_query_retriever import MultiQueryRetriever
-
 
 load_dotenv()
 
@@ -17,7 +15,7 @@ embedding_service = EmbeddingModel()
 vector_db = ChromaVectorStore(
     embedding_model=embedding_service.model,
     persist_directory="./data/chroma_db",
-    collection_name="document_intelligence"
+    collection_name="document_intelligence",
 )
 
 # Initialize retrieval components
@@ -32,8 +30,7 @@ We were discussing supervised learning and labelled datasets.
 """
 
 rewritten_query = query_transformer.rewrite_query(
-    query=original_query,
-    conversation_history=conversation_history
+    query=original_query, conversation_history=conversation_history
 )
 
 print("\n--- QUERY REWRITING ---")
@@ -43,17 +40,12 @@ print("Rewritten:", rewritten_query)
 
 # Test multi-query retrieval
 multi_retriever = MultiQueryRetriever(
-    document_retriever=document_retriever,
-    query_transformer=query_transformer
+    document_retriever=document_retriever, query_transformer=query_transformer
 )
 
 query = "Explain supervised learning and its applications."
 
-result = multi_retriever.retrieve(
-    query=query,
-    k=3,
-    num_queries=3
-)
+result = multi_retriever.retrieve(query=query, k=3, num_queries=3)
 
 print("\n--- GENERATED QUERIES ---")
 

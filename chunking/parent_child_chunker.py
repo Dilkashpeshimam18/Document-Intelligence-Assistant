@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 from langchain_core.documents import Document
@@ -12,21 +11,21 @@ class ParentChildChunker:
         parent_chunk_size=2000,
         parent_chunk_overlap=200,
         child_chunk_size=400,
-        child_chunk_overlap=50
+        child_chunk_overlap=50,
     ):
 
         # Split documents into larger parent sections
         self.parent_splitter = RecursiveCharacterTextSplitter(
             chunk_size=parent_chunk_size,
             chunk_overlap=parent_chunk_overlap,
-            add_start_index=True
+            add_start_index=True,
         )
 
         # Split each parent into smaller child sections
         self.child_splitter = RecursiveCharacterTextSplitter(
             chunk_size=child_chunk_size,
             chunk_overlap=child_chunk_overlap,
-            add_start_index=True
+            add_start_index=True,
         )
 
     def split_documents(self, documents):
@@ -38,9 +37,7 @@ class ParentChildChunker:
         for document in documents:
 
             # Step 1: Generate parent chunks
-            parents = self.parent_splitter.split_documents(
-                [document]
-            )
+            parents = self.parent_splitter.split_documents([document])
 
             for parent in parents:
 
@@ -55,9 +52,7 @@ class ParentChildChunker:
                 parent_store[parent_id] = parent
 
                 # Step 4: Generate children from this parent
-                children = self.child_splitter.split_documents(
-                    [parent]
-                )
+                children = self.child_splitter.split_documents([parent])
 
                 for child_index, child in enumerate(children):
 
@@ -69,7 +64,7 @@ class ParentChildChunker:
         return {
             "parents": parent_documents,
             "children": child_documents,
-            "parent_store": parent_store
+            "parent_store": parent_store,
         }
 
     @staticmethod
@@ -83,7 +78,4 @@ class ParentChildChunker:
         }
 
         # Return the corresponding parent documents
-        return [
-            parent_store[parent_id]
-            for parent_id in parent_ids
-        ]
+        return [parent_store[parent_id] for parent_id in parent_ids]

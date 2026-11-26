@@ -1,4 +1,3 @@
-
 from langchain_community.retrievers import BM25Retriever
 
 
@@ -10,10 +9,7 @@ class BM25DocumentRetriever:
             raise ValueError("Documents cannot be empty")
 
         # Build the BM25 index from document chunks
-        self.retriever = BM25Retriever.from_documents(
-            documents,
-            k=k
-        )
+        self.retriever = BM25Retriever.from_documents(documents, k=k)
 
     def search(self, query):
 
