@@ -1,40 +1,95 @@
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+
 class MultiQueryRetriever:
 
-    def __init__(self, document_retriever, query_transformer):
+    def __init__(self, llm, retriever, num_queries=4):
 
-        self.retriever = document_retriever
-        self.transformer = query_transformer
+        self.llm = llm
+        self.retriever = retriever
+        self.num_queries = num_queries
 
-    def retrieve(self, query, k=3, num_queries=3):
+        self.prompt = ChatPromptTemplate.from_template("""
+            You are an AI search assistant.
 
-        # Generate alternative queries
-        alternative_queries = self.transformer.generate_multi_queries(
-            query=query, num_queries=num_queries
+            Generate {num_queries} alternative search queries
+            for the user's original question.
+
+            Each query should explore a different wording
+            or perspective while preserving the original intent.
+
+            Do not answer the question.
+
+            Return only one query per line.
+
+            Original question:
+            {question}
+            """)
+
+        self.query_chain = self.prompt | self.llm | StrOutputParser()
+
+    def generate_queries(self, question):
+
+        response = self.query_chain.invoke(
+            {
+                "question": question,
+                "num_queries": self.num_queries,
+            }
         )
 
-        # Include original query
-        all_queries = list(dict.fromkeys([query] + alternative_queries))
+        generated_queries = [
+            query.strip().lstrip("0123456789.-) ").strip()
+            for query in response.splitlines()
+            if query.strip()
+        ]
 
-        combined_documents = []
-        seen_documents = set()
+        # Keep original query.
+        all_queries = [question] + generated_queries
 
-        # Search ChromaDB for each query
-        for search_query in all_queries:
+        # Remove duplicates while preserving order.
+        unique_queries = list(dict.fromkeys(all_queries))
 
-            results = self.retriever.similarity_search(query=search_query, k=k)
+        return unique_queries
 
-            for document in results:
+    def retrieve(self, question, k=4):
 
-                # Avoid returning duplicate chunks
-                document_key = (
-                    document.metadata.get("document_id"),
-                    document.metadata.get("start_index"),
-                    document.page_content,
-                )
+        queries = self.generate_queries(question)
 
-                if document_key not in seen_documents:
+        print("\n--- MULTI-QUERY RETRIEVAL ---")
 
-                    seen_documents.add(document_key)
-                    combined_documents.append(document)
+        all_results = []
 
-        return {"queries": all_queries, "documents": combined_documents}
+        for query in queries:
+
+            print(f"\nSearching: {query}")
+
+            results = self.retriever.retrieve(
+                query=query,
+                k=k,
+            )
+
+            all_results.extend(results)
+
+        # Deduplicate using document content and metadata.
+        unique_results = []
+        seen = set()
+
+        for result in all_results:
+
+            document = result["document"]
+
+            key = (
+                document.page_content,
+                document.metadata.get("document_id"),
+                document.metadata.get("start_index"),
+            )
+
+            if key not in seen:
+                seen.add(key)
+                unique_results.append(result)
+
+        print("\nGenerated queries:", len(queries))
+        print("Unique retrieved documents:", len(unique_results))
+
+        return unique_results

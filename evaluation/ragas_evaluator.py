@@ -5,24 +5,39 @@ from ragas.metrics import (
     LLMContextPrecisionWithReference,
     LLMContextRecall,
 )
+from ragas.run_config import RunConfig
 from langchain_openai import ChatOpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class RAGASEvaluator:
     def __init__(self, model_name="gpt-4.1-mini"):
-        # This model acts as the evaluation judge.
-        # It scores your RAG system; it is not your RAG answer generator.
+        # Evaluation judge model
         self.judge_llm = ChatOpenAI(
             model=model_name,
             temperature=0,
+            timeout=120,
+            max_retries=3,
         )
 
+        # Keep the existing compatible metric API
         self.metrics = [
             Faithfulness(),
             AnswerRelevancy(),
             LLMContextPrecisionWithReference(),
             LLMContextRecall(),
         ]
+
+        # Controlled evaluation concurrency
+        self.run_config = RunConfig(
+            timeout=180,
+            max_retries=3,
+            max_wait=30,
+            max_workers=2,
+            log_tenacity=True,
+        )
 
     def evaluate(self, samples):
         if not samples:
@@ -46,7 +61,10 @@ class RAGASEvaluator:
             dataset=dataset,
             metrics=self.metrics,
             llm=self.judge_llm,
+            run_config=self.run_config,
+            raise_exceptions=True,
             show_progress=True,
+            batch_size=2,
         )
 
         return result

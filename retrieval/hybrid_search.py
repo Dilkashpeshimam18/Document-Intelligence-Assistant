@@ -9,28 +9,31 @@ class HybridRetriever:
     @staticmethod
     def _document_key(document):
 
-        # Identify the same chunk across both retrieval systems
         return (
             document.metadata.get("document_id"),
+            document.metadata.get("parent_id"),
+            document.metadata.get("child_id"),
             document.metadata.get("start_index"),
             document.page_content,
         )
 
-    def retrieve(self, query, k=4):
+    def retrieve(self, query, k=4, metadata_filter=None):
 
-        # 1. Retrieve using semantic vector search
-        vector_results = self.vector_retriever.similarity_search(query=query, k=k)
+        vector_results = self.vector_retriever.similarity_search(
+            query=query,
+            k=k,
+            metadata_filter=metadata_filter,
+        )
 
-        # 2. Retrieve using BM25 keyword search
-        bm25_results = self.bm25_retriever.search(query)
+        bm25_results = self.bm25_retriever.search(
+            query,
+            metadata_filter=metadata_filter,
+        )
 
-        # 3. Combine rankings using RRF
         scores = {}
         documents = {}
 
-        result_lists = [vector_results, bm25_results]
-
-        for result_list in result_lists:
+        for result_list in [vector_results, bm25_results]:
 
             seen_in_list = set()
 
@@ -38,22 +41,24 @@ class HybridRetriever:
 
                 key = self._document_key(document)
 
-                # Don't count a duplicate twice in one ranking
                 if key in seen_in_list:
                     continue
 
                 seen_in_list.add(key)
                 documents[key] = document
 
-                scores[key] = scores.get(key, 0) + (1 / (self.rrf_constant + rank))
+                scores[key] = scores.get(key, 0) + 1 / (self.rrf_constant + rank)
 
-        # 4. Sort by combined RRF score
         ranked_results = sorted(
-            documents.items(), key=lambda item: scores[item[0]], reverse=True
+            documents.items(),
+            key=lambda item: scores[item[0]],
+            reverse=True,
         )
 
-        # 5. Return the top results
         return [
-            {"document": document, "rrf_score": scores[key]}
+            {
+                "document": document,
+                "rrf_score": scores[key],
+            }
             for key, document in ranked_results[:k]
         ]

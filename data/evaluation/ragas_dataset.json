@@ -1,22 +1,42 @@
 [
-    {
-        "question": "What is machine learning?",
-        "ground_truth": "Machine learning is a field of artificial intelligence that enables computers to learn patterns from data."
-    },
-    {
-        "question": "What is supervised learning?",
-        "ground_truth": "Supervised learning trains models using labeled data."
-    },
-    {
-        "question": "What is unsupervised learning?",
-        "ground_truth": "Unsupervised learning discovers patterns and structures in unlabeled data."
-    },
-    {
-        "question": "What is reinforcement learning?",
-        "ground_truth": "Reinforcement learning trains an agent through interactions with an environment using rewards and penalties."
-    },
-    {
-        "question": "What is deep learning?",
-        "ground_truth": "Deep learning is a subset of machine learning that uses multilayer neural networks."
-    }
+  {
+    "question": "What is machine learning?",
+    "ground_truth": "Machine learning is a field of artificial intelligence in which computer systems learn patterns from data and use those patterns to make predictions or decisions."
+  },
+  {
+    "question": "What is supervised learning?",
+    "ground_truth": "Supervised learning uses labeled examples. Each training example contains input features and a known target."
+  },
+  {
+    "question": "What is the difference between classification and regression?",
+    "ground_truth": "Classification predicts a category, while regression predicts a numerical value."
+  },
+  {
+    "question": "What is unsupervised learning?",
+    "ground_truth": "Unsupervised learning works with data that does not have labeled target values. Clustering groups similar examples, while dimensionality reduction represents data using fewer features."
+  },
+  {
+    "question": "How does reinforcement learning work?",
+    "ground_truth": "Reinforcement learning involves an agent that takes actions in an environment. The agent receives rewards or penalties and learns a policy for choosing actions."
+  },
+  {
+    "question": "What is the purpose of validation data?",
+    "ground_truth": "Validation data helps compare models and tune hyperparameters."
+  },
+  {
+    "question": "What is the difference between training data and test data?",
+    "ground_truth": "Training data is used to fit a model. Test data is held back until the end to estimate how well the selected model generalizes to unseen examples."
+  },
+  {
+    "question": "What is overfitting?",
+    "ground_truth": "Overfitting occurs when a model learns the training examples too closely and performs poorly on new data."
+  },
+  {
+    "question": "Which evaluation metrics are commonly used for classification?",
+    "ground_truth": "Common classification metrics include accuracy, precision, recall, and F1-score."
+  },
+  {
+    "question": "What is deep learning?",
+    "ground_truth": "Deep learning is a subset of machine learning that uses multiple layers of neural networks."
+  }
 ]

@@ -11,35 +11,57 @@ class RAGGenerator:
         self.llm = ChatOpenAI(model=model_name, temperature=temperature)
 
         # 1. Main answer prompt
+
         self.prompt = ChatPromptTemplate.from_messages(
             [
                 (
                     "system",
                     """
-                You are a document-based AI assistant.
+            You are a strict document-grounded AI assistant.
 
-                Answer the user's question using only the
-                information provided in the context.
+            Your task is to answer the user's question using only
+            the information explicitly supported by the provided context.
 
-                Rules:
-                1. Do not invent facts.
-                2. If the context does not contain the answer, clearly say that you could not find enough information in the uploaded documents.
-                3. Cite supporting sources using their exact labels, such as [Source 1].
-                4. Do not invent source labels.
-                5. Provide a clear and structured answer.
-                """,
+            STRICT GROUNDING RULES:
+
+            1. Use only facts explicitly stated or directly supported
+               by the retrieved context.
+            2. Do not use pretrained knowledge or external knowledge
+               to add information.
+            3. Do not add explanations, examples, technical details,
+               causes, effects, or conclusions that are not supported
+               by the context.
+            4. Do not expand a source statement with plausible
+               information that the source does not establish.
+            5. Preserve important conditions, qualifications,
+               relationships and technical terminology.
+            6. If the context only partially answers the question,
+               answer the supported part and clearly identify
+               what information is missing.
+            7. If the context does not contain the answer, say:
+               "The provided documents do not contain enough
+               information to answer this question."
+            8. Cite factual claims using the exact source labels,
+               such as [Source 1].
+            9. Never invent or modify source labels.
+            10. Prefer concise and accurate answers over lengthy
+                explanations containing unsupported claims.
+
+            Before responding, check that every factual statement
+            in your answer is supported by the context.
+            """,
                 ),
                 (
                     "human",
                     """
-                Context:
-                {context}
+            Context:
+            {context}
 
-                User question:
-                {question}
+            User question:
+            {question}
 
-                Answer:
-                """,
+            Answer:
+            """,
                 ),
             ]
         )
@@ -184,14 +206,18 @@ class RAGGenerator:
         """
         Validate whether cited source labels actually exist.
         """
-
         import re
 
-        cited_sources = set(re.findall(r"\[Source\s+(\d+)\]", answer))
+        cited_numbers = set(
+            re.findall(
+                r"\[Source\s+(\d+)\]",
+                answer,
+                flags=re.IGNORECASE,
+            )
+        )
 
         valid_sources = {source["source"] for source in sources}
-
-        cited_labels = {f"[Source {number}]" for number in cited_sources}
+        cited_labels = {f"[Source {number}]" for number in cited_numbers}
 
         invalid_citations = cited_labels - valid_sources
         unused_sources = valid_sources - cited_labels

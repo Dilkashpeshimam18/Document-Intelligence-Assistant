@@ -1,6 +1,5 @@
-from uuid import uuid4
+import uuid
 
-from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
@@ -14,17 +13,19 @@ class ParentChildChunker:
         child_chunk_overlap=50,
     ):
 
-        # Split documents into larger parent sections
         self.parent_splitter = RecursiveCharacterTextSplitter(
             chunk_size=parent_chunk_size,
             chunk_overlap=parent_chunk_overlap,
+            length_function=len,
+            separators=["\n\n", "\n", " ", ""],
             add_start_index=True,
         )
 
-        # Split each parent into smaller child sections
         self.child_splitter = RecursiveCharacterTextSplitter(
             chunk_size=child_chunk_size,
             chunk_overlap=child_chunk_overlap,
+            length_function=len,
+            separators=["\n\n", "\n", " ", ""],
             add_start_index=True,
         )
 
@@ -32,50 +33,49 @@ class ParentChildChunker:
 
         parent_documents = []
         child_documents = []
-        parent_store = {}
 
         for document in documents:
 
-            # Step 1: Generate parent chunks
+            document_id = document.metadata.get("document_id")
+            content_hash = document.metadata.get("content_hash")
+
+            if not document_id or not content_hash:
+                raise ValueError("Documents must contain document_id and content_hash.")
+
+            # First create larger parent chunks.
             parents = self.parent_splitter.split_documents([document])
 
             for parent in parents:
 
-                # Step 2: Give every parent a unique ID
-                parent_id = str(uuid4())
+                parent_start = parent.metadata.get("start_index", 0)
+
+                # Generate a deterministic ID for each parent.
+                parent_identity = (
+                    f"{document_id}:{content_hash}:"
+                    f"{parent.metadata.get('page', 0)}:"
+                    f"{parent_start}:{parent.page_content}"
+                )
+
+                parent_id = str(uuid.uuid5(uuid.NAMESPACE_URL, parent_identity))
 
                 parent.metadata["parent_id"] = parent_id
 
                 parent_documents.append(parent)
 
-                # Step 3: Store parent for later retrieval
-                parent_store[parent_id] = parent
-
-                # Step 4: Generate children from this parent
+                # Split each parent into smaller searchable children.
                 children = self.child_splitter.split_documents([parent])
 
-                for child_index, child in enumerate(children):
+                for child in children:
+
+                    child_start = child.metadata.get("start_index", 0)
+
+                    child_identity = f"{parent_id}:{child_start}:{child.page_content}"
+
+                    child_id = str(uuid.uuid5(uuid.NAMESPACE_URL, child_identity))
 
                     child.metadata["parent_id"] = parent_id
-                    child.metadata["child_index"] = child_index
+                    child.metadata["child_id"] = child_id
 
                     child_documents.append(child)
 
-        return {
-            "parents": parent_documents,
-            "children": child_documents,
-            "parent_store": parent_store,
-        }
-
-    @staticmethod
-    def retrieve_parents(retrieved_children, parent_store):
-
-        # Find parent IDs from retrieved child chunks
-        parent_ids = {
-            child.metadata["parent_id"]
-            for child in retrieved_children
-            if child.metadata.get("parent_id") in parent_store
-        }
-
-        # Return the corresponding parent documents
-        return [parent_store[parent_id] for parent_id in parent_ids]
+        return parent_documents, child_documents

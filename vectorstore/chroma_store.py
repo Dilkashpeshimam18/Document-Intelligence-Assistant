@@ -16,7 +16,10 @@ class ChromaVectorStore:
 
         self.persist_directory = str(Path(persist_directory).resolve())
 
-        Path(self.persist_directory).mkdir(parents=True, exist_ok=True)
+        Path(self.persist_directory).mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
         self.vector_store = Chroma(
             collection_name=collection_name,
@@ -24,6 +27,10 @@ class ChromaVectorStore:
             persist_directory=self.persist_directory,
             collection_metadata={"hnsw:space": "cosine"},
         )
+
+    # ==========================================
+    # GENERATE STABLE CHUNK IDS
+    # ==========================================
 
     def _generate_ids(self, documents):
 
@@ -34,6 +41,8 @@ class ChromaVectorStore:
             identity = (
                 str(document.metadata.get("document_id", ""))
                 + str(document.metadata.get("content_hash", ""))
+                + str(document.metadata.get("parent_id", ""))
+                + str(document.metadata.get("child_id", ""))
                 + str(document.metadata.get("start_index", ""))
                 + document.page_content
             )
@@ -44,6 +53,10 @@ class ChromaVectorStore:
 
         return ids
 
+    # ==========================================
+    # ADD DOCUMENTS
+    # ==========================================
+
     def add_documents(self, documents):
 
         if not documents:
@@ -51,17 +64,50 @@ class ChromaVectorStore:
 
         ids = self._generate_ids(documents)
 
-        self.vector_store.add_documents(documents=documents, ids=ids)
+        self.vector_store.add_documents(
+            documents=documents,
+            ids=ids,
+        )
 
         return ids
 
-    def similarity_search(self, query, k=4):
+    # ==========================================
+    # SIMILARITY SEARCH
+    # ==========================================
 
-        return self.vector_store.similarity_search(query=query, k=k)
+    def similarity_search(
+        self,
+        query,
+        k=4,
+        metadata_filter=None,
+    ):
 
-    def similarity_search_with_score(self, query, k=4):
+        return self.vector_store.similarity_search(
+            query=query,
+            k=k,
+            filter=metadata_filter,
+        )
 
-        return self.vector_store.similarity_search_with_score(query=query, k=k)
+    # ==========================================
+    # SIMILARITY SEARCH WITH SCORE
+    # ==========================================
+
+    def similarity_search_with_score(
+        self,
+        query,
+        k=4,
+        metadata_filter=None,
+    ):
+
+        return self.vector_store.similarity_search_with_score(
+            query=query,
+            k=k,
+            filter=metadata_filter,
+        )
+
+    # ==========================================
+    # GET CHUNK IDS FOR A DOCUMENT
+    # ==========================================
 
     def get_document_chunk_ids(self, document_id):
 
@@ -72,10 +118,19 @@ class ChromaVectorStore:
 
         return result.get("ids", [])
 
+    # ==========================================
+    # DELETE SELECTED CHUNKS
+    # ==========================================
+
     def delete_documents(self, ids):
 
         if ids:
+
             self.vector_store.delete(ids=ids)
+
+    # ==========================================
+    # DELETE ALL CHUNKS FOR A DOCUMENT
+    # ==========================================
 
     def delete_document(self, document_id):
 
@@ -85,6 +140,10 @@ class ChromaVectorStore:
 
         return len(ids)
 
+    # ==========================================
+    # GET ALL STORED DOCUMENTS
+    # ==========================================
+
     def get_all_documents(self):
 
         result = self.vector_store.get(include=["documents", "metadatas"])
@@ -92,12 +151,18 @@ class ChromaVectorStore:
         documents = []
 
         for content, metadata in zip(
-            result.get("documents", []), result.get("metadatas", [])
+            result.get("documents", []),
+            result.get("metadatas", []),
         ):
 
             if content is None:
                 continue
 
-            documents.append(Document(page_content=content, metadata=metadata or {}))
+            documents.append(
+                Document(
+                    page_content=content,
+                    metadata=metadata or {},
+                )
+            )
 
         return documents
